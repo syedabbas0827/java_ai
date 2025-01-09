@@ -15,6 +15,8 @@
 */
 package org.springframework.ai.mcp.sample.client;
 
+import java.io.File;
+
 import org.springframework.ai.mcp.client.transport.ServerParameters;
 import org.springframework.ai.mcp.client.transport.StdioClientTransport;
 
@@ -26,9 +28,11 @@ public class ClientStdio {
 
 	public static void main(String[] args) {
 
+		System.out.println(new File(".").getAbsolutePath());
+
 		var stdioParams = ServerParameters.builder("java")
 			.args("-Dtransport.mode=stdio", "-jar",
-					"spring-ai-mcp-sample/target/spring-ai-mcp-sample-0.5.0-SNAPSHOT.jar")
+					"samples/spring-ai-mcp-sample/target/spring-ai-mcp-sample-0.5.0-SNAPSHOT.jar")
 			.build();
 
 		var transport = new StdioClientTransport(stdioParams);
