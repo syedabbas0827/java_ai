@@ -7,6 +7,7 @@ package io.modelcontextprotocol.server;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import io.modelcontextprotocol.spec.McpError;
@@ -738,6 +739,63 @@ class McpAsyncServerExchangeTests {
 			assertThat(result).isEqualTo(expectedResult);
 			assertThat(((McpSchema.TextContent) result.content()).text()).contains("context");
 		}).verifyComplete();
+	}
+
+	// ---------------------------------------
+	// Ping Tests
+	// ---------------------------------------
+
+	@Test
+	void testPingWithSuccessfulResponse() {
+
+		java.util.Map<String, Object> expectedResponse = java.util.Map.of();
+
+		when(mockSession.sendRequest(eq(McpSchema.METHOD_PING), eq(null), any(TypeReference.class)))
+			.thenReturn(Mono.just(expectedResponse));
+
+		StepVerifier.create(exchange.ping()).assertNext(result -> {
+			assertThat(result).isEqualTo(expectedResponse);
+			assertThat(result).isInstanceOf(java.util.Map.class);
+		}).verifyComplete();
+
+		// Verify that sendRequest was called with correct parameters
+		verify(mockSession, times(1)).sendRequest(eq(McpSchema.METHOD_PING), eq(null), any(TypeReference.class));
+	}
+
+	@Test
+	void testPingWithMcpError() {
+		// Given - Mock an MCP-specific error during ping
+		McpError mcpError = new McpError("Server unavailable");
+		when(mockSession.sendRequest(eq(McpSchema.METHOD_PING), eq(null), any(TypeReference.class)))
+			.thenReturn(Mono.error(mcpError));
+
+		// When & Then
+		StepVerifier.create(exchange.ping()).verifyErrorSatisfies(error -> {
+			assertThat(error).isInstanceOf(McpError.class).hasMessage("Server unavailable");
+		});
+
+		verify(mockSession, times(1)).sendRequest(eq(McpSchema.METHOD_PING), eq(null), any(TypeReference.class));
+	}
+
+	@Test
+	void testPingMultipleCalls() {
+
+		when(mockSession.sendRequest(eq(McpSchema.METHOD_PING), eq(null), any(TypeReference.class)))
+			.thenReturn(Mono.just(Map.of()))
+			.thenReturn(Mono.just(Map.of()));
+
+		// First call
+		StepVerifier.create(exchange.ping()).assertNext(result -> {
+			assertThat(result).isInstanceOf(Map.class);
+		}).verifyComplete();
+
+		// Second call
+		StepVerifier.create(exchange.ping()).assertNext(result -> {
+			assertThat(result).isInstanceOf(Map.class);
+		}).verifyComplete();
+
+		// Verify that sendRequest was called twice
+		verify(mockSession, times(2)).sendRequest(eq(McpSchema.METHOD_PING), eq(null), any(TypeReference.class));
 	}
 
 }
